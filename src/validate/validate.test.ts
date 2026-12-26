@@ -63,4 +63,19 @@ describe('validatePolicySyntax', () => {
     //Then no errors should be returned
     expect(errors).toEqual([])
   })
+
+  const statement = { Effect: 'Deny', Action: 's3:GetObject', Resource: '*' }
+  it.each([
+    { policy: { Statement: null }, path: '.Statement' },
+    { policy: { Statement: [null] }, path: 'Statement[0]' },
+    { policy: { Statement: [{ ...statement, Principal: null }] }, path: 'Statement[0].Principal' },
+    {
+      policy: { Statement: [{ ...statement, Condition: { StringEquals: null } }] },
+      path: 'Statement[0].Condition.StringEquals'
+    }
+  ])('should report the null in $policy', ({ policy, path }) => {
+    const errors = validatePolicySyntax(policy)
+
+    expect(errors.map((error) => error.path)).toContain(path)
+  })
 })

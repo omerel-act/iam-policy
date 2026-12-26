@@ -83,7 +83,11 @@ export function validatePolicySyntax(
   allErrors.push(
     ...validateTypeOrArrayOfTypeIfExists(policyDocument.Statement, 'Statement', ['object'])
   )
-  if (typeof policyDocument.Statement === 'object' && !Array.isArray(policyDocument.Statement)) {
+  if (
+    policyDocument.Statement &&
+    typeof policyDocument.Statement === 'object' &&
+    !Array.isArray(policyDocument.Statement)
+  ) {
     allErrors.push(...validateStatement(policyDocument.Statement, 'Statement', validationCallbacks))
   } else if (Array.isArray(policyDocument.Statement)) {
     for (let i = 0; i < policyDocument.Statement.length; i++) {
@@ -126,6 +130,9 @@ function validateStatement(
   path: string,
   validationCallbacks: ValidationCallbacks
 ): ValidationError[] {
+  if (statement === null) {
+    return [{ path, message: 'Statement cannot be null' }]
+  }
   const statementErrors: ValidationError[] = []
   statementErrors.push(...validateKeys(statement, allowedStatementKeys, path))
   statementErrors.push(...validateDataTypeIfExists(statement.Sid, `${path}.Sid`, 'string'))
@@ -197,7 +204,7 @@ function validateStatement(
 function validatePrincipal(principal: any, path: string): ValidationError[] {
   const principalErrors: ValidationError[] = []
 
-  if (principal === undefined || typeof principal === 'string') {
+  if (principal === undefined || principal === null || typeof principal === 'string') {
     return []
   }
   if (typeof principal === 'object') {
@@ -354,7 +361,12 @@ function validateCondition(condition: any, path: string): ValidationError[] {
       })
     }
 
-    if (typeof condition[operator] === 'object' && !Array.isArray(condition[operator])) {
+    if (condition[operator] === null) {
+      conditionErrors.push({
+        message: 'Condition operator cannot be null',
+        path: `${path}.${operator}`
+      })
+    } else if (typeof condition[operator] === 'object' && !Array.isArray(condition[operator])) {
       const conditionKeys = Object.keys(condition[operator])
       for (const key of conditionKeys) {
         conditionErrors.push(
